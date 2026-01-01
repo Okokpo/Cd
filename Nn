@@ -1,0 +1,175 @@
+-- REDz HUB V3 GUI + Mini Button
+local CoreGui = game:GetService("CoreGui")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Config = {
+    HubColor = Color3.fromRGB(20,20,20),
+    OptionColor = Color3.fromRGB(30,30,30),
+    StrokeColor = Color3.fromRGB(60,60,60),
+    TextColor = Color3.fromRGB(240,240,240),
+    Font = Enum.Font.FredokaOne,
+    Corner = UDim.new(0,6)
+}
+
+-- Utils
+local function Create(class,parent,props)
+    local inst = Instance.new(class,parent)
+    if props then for k,v in pairs(props) do inst[k]=v end end
+    return inst
+end
+
+local function Tween(inst,prop,val,time)
+    TweenService:Create(inst,TweenInfo.new(time,Enum.EasingStyle.Quad),{[prop]=val}):Play()
+end
+
+local function AddCorner(inst)
+    local c=Instance.new("UICorner",inst)
+    c.CornerRadius=Config.Corner
+end
+
+local function AddStroke(inst)
+    local s=Instance.new("UIStroke",inst)
+    s.Color=Config.StrokeColor
+    s.ApplyStrokeMode="Border"
+end
+
+-- ScreenGui
+local ScreenGui=Create("ScreenGui",CoreGui,{Name="REDzHubV3"})
+if CoreGui:FindFirstChild(ScreenGui.Name) then CoreGui[ScreenGui.Name]:Destroy() end
+
+-- Main Window
+local Window=Create("Frame",ScreenGui,{
+    Size=UDim2.new(0,500,0,300),
+    Position=UDim2.new(0.5,-250,0.5,-150),
+    BackgroundColor3=Config.HubColor,
+    Active=true,
+    Draggable=true
+})
+AddCorner(Window)
+
+-- Top Bar
+local TopBar=Create("Frame",Window,{Size=UDim2.new(1,0,0,30),BackgroundTransparency=1})
+local Title=Create("TextLabel",TopBar,{
+    Text="REDz HUB V3",
+    Font=Config.Font,
+    TextColor3=Config.TextColor,
+    TextSize=20,
+    TextXAlignment=Enum.TextXAlignment.Left,
+    BackgroundTransparency=1,
+    Size=UDim2.new(1,-60,1,0),
+    Position=UDim2.new(0,10,0,0)
+})
+local CloseBtn=Create("TextButton",TopBar,{
+    Text="×",
+    Font=Config.Font,
+    TextSize=25,
+    TextColor3=Config.TextColor,
+    BackgroundTransparency=1,
+    Size=UDim2.new(0,30,1,0),
+    Position=UDim2.new(1,-35,0,0)
+})
+CloseBtn.MouseButton1Click:Connect(function() ScreenGui:Destroy() end)
+
+-- Tabs & Pages
+local TabList=Create("ScrollingFrame",Window,{
+    Size=UDim2.new(0,140,1,-30),
+    Position=UDim2.new(0,0,0,30),
+    BackgroundTransparency=1,
+    AutomaticCanvasSize=Enum.AutomaticSize.Y,
+    ScrollBarThickness=2
+})
+Create("UIListLayout",TabList,{Padding=UDim.new(0,6)})
+
+local Pages=Create("Frame",Window,{Size=UDim2.new(1,-140,1,-30),Position=UDim2.new(1,0,0,30),BackgroundTransparency=1})
+local FirstTab=true
+
+local function CreateTab(Name)
+    local Btn=Create("TextButton",TabList,{
+        Text=Name,
+        Font=Config.Font,
+        TextSize=15,
+        TextColor3=Config.TextColor,
+        BackgroundColor3=Config.OptionColor,
+        Size=UDim2.new(1,0,0,28)
+    })
+    AddCorner(Btn)
+    AddStroke(Btn)
+
+    local Page=Create("ScrollingFrame",Pages,{
+        Size=UDim2.new(1,0,1,0),
+        BackgroundTransparency=1,
+        AutomaticCanvasSize=Enum.AutomaticSize.Y,
+        ScrollBarThickness=2,
+        Visible=FirstTab
+    })
+    Create("UIListLayout",Page,{Padding=UDim.new(0,6)})
+    FirstTab=false
+
+    Btn.MouseButton1Click:Connect(function()
+        for _,v in pairs(Pages:GetChildren()) do
+            if v:IsA("ScrollingFrame") then v.Visible=false end
+        end
+        Page.Visible=true
+    end)
+
+    local Tab={}
+
+    function Tab:Label(text)
+        Create("TextLabel",Page,{
+            Text=text,Font=Config.Font,TextSize=15,TextColor3=Config.TextColor,
+            BackgroundTransparency=1,Size=UDim2.new(1,0,0,25),TextXAlignment=Enum.TextXAlignment.Left
+        })
+    end
+
+    function Tab:Button(text,callback)
+        local btn=Create("TextButton",Page,{
+            Text=text,Font=Config.Font,TextSize=15,TextColor3=Config.TextColor,
+            BackgroundColor3=Config.OptionColor,Size=UDim2.new(1,0,0,30)
+        })
+        AddCorner(btn) AddStroke(btn)
+        btn.MouseButton1Click:Connect(function() pcall(callback) end)
+    end
+
+    function Tab:Toggle(text,callback)
+        local val=false
+        local btn=Create("TextButton",Page,{
+            Text="[OFF] "..text,Font=Config.Font,TextSize=15,TextColor3=Config.TextColor,
+            BackgroundColor3=Config.OptionColor,Size=UDim2.new(1,0,0,30)
+        })
+        AddCorner(btn) AddStroke(btn)
+        btn.MouseButton1Click:Connect(function()
+            val=not val
+            btn.Text=(val and "[ON] " or "[OFF] ")..text
+            if callback then pcall(callback,val) end
+        end)
+    end
+
+    -- Other elements like Slider, TextBox, Dropdown can be added like before
+
+    return Tab
+end
+
+-- =======================
+-- Mini Button Outside GUI
+-- =======================
+local MiniBtn=Create("TextButton",ScreenGui,{
+    Size=UDim2.new(0,40,0,40),
+    Position=UDim2.new(0,10,0,10),
+    Text="R",Font=Config.Font,TextSize=25,TextColor3=Config.TextColor,
+    BackgroundColor3=Config.HubColor,Active=true,Draggable=true
+})
+AddCorner(MiniBtn)
+AddStroke(MiniBtn)
+
+local Visible=true
+MiniBtn.MouseButton1Click:Connect(function()
+    Visible=not Visible
+    Window.Visible=Visible
+end)
+
+-- Example Tab
+local MainTab=CreateTab("Main")
+MainTab:Label("Welcome to REDz V3")
+MainTab:Button("Click Me",function() print("Pressed!") end)
+MainTab:Toggle("Auto Mode",function(v) print("Toggle:",v) end)
